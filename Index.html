@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>강남SEM리딩트리 Sentence Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
+        body { font-family: 'Jua', sans-serif; }
+        .unit-card:hover { transform: translateY(-5px); transition: all 0.2s; border-color: #6366f1; }
+        .correct-bg { background-color: #dcfce7 !important; border-color: #22c55e !important; color: #166534 !important; }
+        .wrong-bg { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b !important; }
+        
+        .korean-highlight { 
+            background-color: #fecaca !important; border-color: #ef4444 !important; 
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.7); color: #b91c1c !important;
+            transform: scale(1.05);
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-10px); }
+            80% { transform: translateX(10px); }
+        }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <!-- Dashboard View -->
+    <div id="view-dashboard" class="max-w-6xl mx-auto p-6">
+        <header class="text-center py-12">
+            <h1 class="text-6xl font-black text-indigo-600 mb-2 drop-shadow-sm">🌳 강남SEM리딩트리</h1>
+            <h2 class="text-4xl font-black text-slate-700 mb-6 font-mono tracking-tighter text-indigo-900 opacity-90">Sentence Master</h2>
+            <div class="flex justify-center">
+                <p class="text-slate-500 text-xl font-bold bg-white px-8 py-2 rounded-full shadow-sm border border-slate-100">
+                    Unit 01 ~ 32 : 전 과정 커리큘럼
+                </p>
+            </div>
+        </header>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6" id="unit-grid"></div>
+    </div>
+
+    <!-- Quiz View -->
+    <div id="view-quiz" class="hidden max-w-4xl mx-auto p-4 min-h-screen flex flex-col justify-center">
+        <div class="bg-white rounded-[3rem] shadow-2xl border-[8px] border-white overflow-hidden">
+            <div class="bg-indigo-600 p-8 text-white flex justify-between items-center">
+                <button onclick="goHome()" class="text-indigo-100 hover:text-white font-bold text-xl transition-colors">🏠 홈으로</button>
+                <h2 id="quiz-title" class="text-2xl font-bold italic truncate px-4 text-center flex-1">Unit --</h2>
+                <div id="quiz-progress" class="text-xl font-mono bg-indigo-800 px-5 py-2 rounded-full shadow-inner">1 / 20</div>
+            </div>
+            
+            <div class="p-10">
+                <div class="text-center mb-10">
+                    <span id="q-korean" class="text-3xl font-bold text-slate-800 bg-yellow-100 px-10 py-5 rounded-[2rem] border-4 border-transparent shadow-sm inline-block transition-all duration-300 leading-snug"></span>
+                </div>
+                <div class="bg-slate-50 p-12 rounded-[3rem] border-4 border-dashed border-slate-200 text-center mb-10 shadow-inner">
+                    <div id="q-sentence" class="text-4xl leading-relaxed flex flex-wrap justify-center gap-4 font-bold tracking-tight"></div>
+                </div>
+                <div id="q-options" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                <div id="q-feedback" class="hidden mt-8 p-8 rounded-[2.5rem] border-4 transition-all text-center">
+                    <p id="feedback-result" class="text-2xl font-black mb-2"></p>
+                    <p id="feedback-rationale" class="text-slate-700 text-xl font-bold"></p>
+                </div>
+                <button id="btn-next" class="hidden mt-10 w-full bg-indigo-600 text-white py-6 rounded-3xl text-3xl font-black shadow-2xl hover:bg-indigo-700 transition-all active:scale-95">다음 문제로 ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result View -->
+    <div id="view-result" class="hidden max-w-lg mx-auto p-4 min-h-screen flex flex-col justify-center text-center">
+        <div class="bg-white p-12 rounded-[4rem] shadow-2xl border-[10px] border-indigo-50">
+            <h2 class="text-9xl mb-8">🎖️</h2>
+            <h3 class="text-5xl font-black text-slate-800 mb-4 font-black">정복 성공!</h3>
+            <p class="text-slate-500 mb-10 text-2xl font-bold italic text-indigo-600">축하합니다! 문장의 성질을 완벽히 파악했습니다.</p>
+            <div class="text-8xl font-black text-indigo-600 mb-12" id="final-score">100 / 100</div>
+            <button onclick="goHome()" class="w-full bg-indigo-500 text-white py-6 rounded-3xl font-black text-3xl hover:bg-indigo-600 shadow-xl transition-all">다른 유닛 정복하기</button>
+        </div>
+    </div>
+
+    <script>
+        var QUIZ_DATABASE = {};
+        var currentUnit = 0;
+        var currentIdx = 0;
+        var score = 0;
+
+        const DATA_SET = {
+            1: { t: "Unit 01. 1형식 (S+V 기초)", q: [
+                ["나는 매일 학교에 간다.", "I ___ to school every day.", "go", "goes", "1인칭 주어 I는 동사 원형 go를 써요."],
+                ["그녀는 어제 집에 왔다.", "She ___ home yesterday.", "came", "come", "과거에 일어난 사실은 came!"],
+                ["James는 넘어졌다.", "James ___ down during the race.", "fell", "fall", "과거 시제이므로 fell!"],
+                ["태양은 동쪽에서 뜬다.", "The sun ___ in the east.", "rises", "rise", "3인칭 단수 주어 뒤에는 s!"],
+                ["사고는 매일 일어나지 않는다.", "Accidents ___ happen every day.", "don't", "doesn't", "복수 주어는 don't!"],
+                ["그는 매일 열심히 일한다.", "He ___ hard every day.", "works", "work", "3인칭 단수 s!"],
+                ["괴물은 곧 나타날 것이다.", "The monster ___ appear soon.", "will", "is", "미래 조동사 will!"],
+                ["그들은 탁자에 앉았다.", "They ___ at the table.", "sat", "sit", "과거형 sat!"],
+                ["비가 자주 내린다.", "It ___ often.", "rains", "rain", "날씨 It은 단수 취급!"],
+                ["별들은 밤에 빛난다.", "Stars ___ at night.", "shine", "shines", "복수 주어 원형!"]
+            ]},
+            2: { t: "Unit 02. 1형식 (구동사)", q: [
+                ["나는 마을에서 자랐다.", "I ___ in a small town.", "grew up", "grow up", "과거에 일어난 사실은 grew up!"],
+                ["그는 어제 넘어졌다.", "He ___ yesterday.", "fell down", "fall down", "과거 사실은 fell down!"],
+                ["나의 차가 고장 났다.", "My car ___ on my way.", "broke down", "break down", "과거 사실은 broke down!"],
+                ["그들은 매일 일찍 일어난다.", "They ___ early.", "wake up", "wakes up", "복수 주어이므로 wake up!"],
+                ["우리는 개로부터 도망갔다.", "We ___ from the dog.", "ran away", "run away", "과거 시제이므로 ran away!"],
+                ["그는 곧 돌아올 거야.", "He will ___ soon.", "come back", "comes back", "will 뒤에는 원형 come back!"],
+                ["그녀는 파티에 나타나지 않았다.", "She didn't ___.", "show up", "showed up", "부정문 뒤에는 원형 show up!"],
+                ["우리는 보통 외식한다.", "We usually ___ on weekends.", "eat out", "eats out", "복수 주어이므로 원형 eat out!"],
+                ["비행기가 정시에 이륙했다.", "The plane ___ on time.", "took off", "take off", "과거 사실은 took off!"],
+                ["그는 갑자기 일어섰다.", "He ___ suddenly.", "stood up", "stand up", "과거 사실은 stood up!"]
+            ]},
+            3: { t: "Unit 03. be동사 & 상태유지", q: [
+                ["나의 아빠는 소방관이시다.", "My dad ___ a firefighter.", "is", "are", "단수 주어 is!"],
+                ["나는 어제 슬펐다.", "I ___ sad yesterday.", "was", "am", "I의 과거 was!"],
+                ["친구들은 정직했다.", "My friends ___ honest.", "were", "was", "복수 과거 were!"],
+                ["학생들은 침착하게 있었다.", "Students ___ calm.", "remained", "remains", "과거 유지 remained!"],
+                ["아이들은 조용히 있었다.", "The children ___ quiet.", "stayed", "stays", "복수 과거 stayed!"],
+                ["책은 펼쳐져 있다.", "The book ___ open.", "lies", "lays", "자동사 lie의 단수 s!"],
+                ["엄마는 계속 바쁘실 거야.", "Mom will ___ busy.", "keep", "keeps", "조동사 뒤 원형!"],
+                ["꽃들은 신선했다.", "The flowers ___ fresh.", "remained", "remains", "복수 과거 remained!"],
+                ["의자는 비어 있다.", "The chair ___ empty.", "stands", "stand", "단수 stands!"],
+                ["너는 어제 정직했니?", "___ you honest yesterday?", "Were", "Are", "you의 과거 질문 Were!"]
+            ]},
+            4: { t: "Unit 04. 상태변화", q: [
+                ["잎들이 노랗게 변한다.", "Leaves ___ yellow.", "turn", "turns", "복수 원형 turn!"],
+                ["그는 배고파졌다.", "He ___ hungry.", "got", "gets", "과거 변화 got!"],
+                ["꿈은 실현될 거야.", "My dream will ___ true.", "come", "goes", "come true(실현되다)!"],
+                ["계획이 잘못되었다.", "The plan ___ wrong.", "went", "go", "과거 변화 went!"],
+                ["그는 의사가 되었다.", "He ___ a doctor.", "became", "becomes", "과거 사실 became!"],
+                ["추워지고 있다.", "It is ___ cold.", "getting", "got", "진행의 변화 getting!"],
+                ["우유가 상했다.", "The milk ___ sour.", "went", "goes", "go sour의 과거 went!"],
+                ["그는 잠이 들었다.", "He ___ asleep soon.", "fell", "falls", "fall asleep의 과거 fell!"],
+                ["얼음이 된다.", "Water ___ ice.", "becomes", "become", "단수 s!"],
+                ["화가 났다.", "She ___ angry.", "got", "get", "과거 변화 got!"]
+            ]},
+            5: { t: "Unit 05. 감각동사", q: [
+                ["수프 냄새가 좋다.", "The soup ___ delicious.", "smells", "smell", "단수 s + 형용사 보어!"],
+                ["그녀는 행복해 보인다.", "She ___ happy.", "looks", "look", "단수 s + 형용사!"],
+                ["음악이 크게 들렸다.", "The music ___ loud.", "sounded", "sounds", "과거 시제 ed!"],
+                ["천이 부드럽게 느껴진다.", "The cloth ___ soft.", "feels", "feel", "단수 s + 형용사!"],
+                ["약 맛이 쓰다.", "The medicine ___ bitter.", "tastes", "taste", "단수 s + 형용사!"],
+                ["피곤해 보여.", "You ___ tired.", "look", "looks", "2인칭 원형!"],
+                ["이상하게 들린다.", "It ___ strange.", "sounds", "sound", "단수 s!"],
+                ["엄마를 닮았다.", "She ___ like her mom.", "looks like", "look like", "look like(~처럼 보이다)!"],
+                ["사과 맛이 좋다.", "This apple ___ good.", "tastes", "taste", "단수 주어 s!"],
+                ["피자 냄새가 났다.", "The pizza ___ good.", "smelled", "smells", "과거 시제 ed!"]
+            ]},
+            6: { t: "Unit 06. 3형식 (S+V+O)", q: [
+                ["나는 피자를 좋아한다.", "I ___ pizza.", "like", "likes", "1인칭 I 뒤에는 원형!"],
+                ["그는 매일 책을 읽는다.", "He ___ a book every day.", "reads", "read", "3인칭 단수 s!"],
+                ["우리는 박물관을 방문했다.", "We ___ the museum.", "visited", "visit", "과거 사실 ed!"],
+                ["그녀는 사과를 원한다.", "She ___ an apple.", "wants", "want", "단수 s!"],
+                ["그들은 축구를 한다.", "They ___ soccer.", "play", "plays", "복수 원형!"],
+                ["나는 숙제를 끝냈다.", "I ___ my homework.", "finished", "finish", "과거 시제 ed!"],
+                ["그는 점심을 먹는다.", "He ___ lunch.", "eats", "eat", "단수 s!"],
+                ["우리는 영어를 공부한다.", "We ___ English.", "study", "studies", "복수 원형!"],
+                ["그녀는 예쁜 노래를 부른다.", "She ___ a pretty song.", "sings", "sing", "단수 s!"],
+                ["너는 그를 알고 있니?", "Do you ___ him?", "know", "knows", "질문 do 뒤 원형!"]
+            ]},
+            7: { t: "Unit 07. 3형식 구동사", q: [
+                ["나는 TV를 켰다.", "I ___ the TV.", "turned on", "turn on", "과거 사실이므로 turned on!"],
+                ["그녀는 아기를 돌본다.", "She ___ the baby.", "looks after", "look after", "단수 주어 s를 붙인 looks after!"],
+                ["나는 내 열쇠를 찾았다.", "I ___ my keys.", "looked for", "look for", "과거 사실은 looked for!"],
+                ["우리는 서로 잘 지낸다.", "We ___ along well.", "get", "gets", "복수 주어이므로 원형 get!"],
+                ["그는 코트를 입었다.", "He ___ his coat.", "put on", "puts on", "과거형 put on!"],
+                ["그녀는 모자를 벗었다.", "She ___ her hat.", "took off", "take off", "과거 사실은 took off!"],
+                ["나는 불을 껐다.", "I ___ the light.", "turned off", "turn off", "과거 사실은 turned off!"],
+                ["그들은 정시에 나타났다.", "They ___ on time.", "showed up", "show up", "과거 사실은 showed up!"],
+                ["그는 숙제를 제출했다.", "He ___ his homework.", "handed in", "hand in", "과거 사실은 handed in!"],
+                ["포기하지 마라.", "Don't ___ yet.", "give up", "gives up", "부정 명령문 뒤에는 원형 give up!"]
+            ]},
+            8: { t: "Unit 08. 타동사 (전치사 X)", q: [
+                ["그녀는 아빠를 닮았다.", "She ___ her father.", "resembles", "resembles with", "resemble은 전치사를 쓰지 않아요!"],
+                ["나는 방에 들어갔다.", "I ___ the room.", "entered", "entered into", "enter는 전치사를 쓰지 않아요!"],
+                ["우리는 문제를 토론했다.", "We ___ the problem.", "discussed", "discussed about", "discuss는 전치사를 쓰지 않아요!"],
+                ["그는 회의에 참석했다.", "He ___ the meeting.", "attended", "attended to", "attend는 바로 목적어가 옵니다!"],
+                ["그녀는 그와 결혼했다.", "She ___ him.", "married", "married with", "marry는 전치사를 쓰지 않아요!"],
+                ["역에 도달했다.", "We ___ the station.", "reached", "reached to", "reach는 전치사를 쓰지 않아요!"],
+                ["질문에 답했다.", "They ___ the questions.", "answered", "answered to", "answer는 바로 목적어가 옵니다!"],
+                ["계획을 언급했다.", "He ___ the plan.", "mentioned", "mentioned about", "mention은 전치사를 쓰지 않아요!"],
+                ["산에 올랐다.", "They ___ the mountain.", "climbed", "climbed to", "climb은 바로 목적어가 옵니다!"],
+                ["나에게 다가왔다.", "She ___ me.", "approached", "approached to", "approach는 전치사를 쓰지 않아요!"]
+            ]},
+            9: { t: "Unit 09. to부정사 목적어", q: [
+                ["나는 가고 싶다.", "I want ___.", "to go", "going", "want는 목적어로 to부정사만 취합니다!"],
+                ["이기기를 희망했다.", "He hoped ___.", "to win", "winning", "hope는 미래의 일을 나타내는 to부정사와 친해요."],
+                ["머물기로 결심했다.", "We decided ___.", "to stay", "staying", "decide는 to부정사를 목적어로 씁니다!"],
+                ["여행을 계획했다.", "She planned ___.", "to travel", "traveling", "plan 뒤에는 to부정사가 옵니다!"],
+                ["돕겠다고 약속했다.", "I promised ___.", "to help", "helping", "promise는 to부정사와 짝꿍입니다!"],
+                ["일하기로 동의했다.", "They agreed ___.", "to work", "working", "agree 뒤에는 to부정사를 씁니다!"],
+                ["쉴 필요가 있다.", "We need ___.", "to rest", "resting", "need는 목적어로 to부정사가 옵니다!"],
+                ["말하기를 거절했다.", "He refused ___.", "to talk", "talking", "refuse 뒤에는 to부정사가 옵니다!"],
+                ["사기로 선택했다.", "She chose ___ it.", "to buy", "buying", "choose 뒤에는 to부정사를 씁니다!"],
+                ["보기를 기대한다.", "I expect ___ you.", "to see", "seeing", "expect는 to부정사를 목적어로 취합니다!"]
+            ]},
+            10: { t: "Unit 10. 동명사 목적어", q: [
+                ["나는 수영하는 것을 즐긴다.", "I enjoy ___.", "swimming", "to swim", "enjoy는 동작의 즐거움을 나타내는 동명사를 씁니다!"],
+                ["그는 담배를 끊었다.", "He stopped ___.", "smoking", "to smoke", "하던 일을 그만두는 것은 -ing입니다!"],
+                ["먹는 걸 끝냈다.", "We finished ___.", "eating", "to eat", "finish는 동명사만을 목적어로 취합니다!"],
+                ["말하기를 피했다.", "She avoided ___.", "talking", "to talk", "avoid 뒤에는 반드시 동명사가 옵니다!"],
+                ["연습한다.", "I practice ___ the piano.", "playing", "to play", "practice는 동명사와 짝꿍입니다!"],
+                ["계속 달렸다.", "They kept ___.", "running", "to run", "keep은 지속되는 동작인 동명사를 씁니다!"],
+                ["가는 걸 제안했다.", "We suggested ___.", "going", "to go", "suggest 뒤에는 동명사를 씁니다!"],
+                ["훔친 걸 부인했다.", "He denied ___ it.", "stealing", "to steal", "deny는 동명사를 목적어로 취합니다!"],
+                ["우는 걸 싫어한다.", "I dislike ___.", "crying", "to cry", "dislike는 동명사를 목적어로 씁니다!"],
+                ["일하는 걸 그만뒀다.", "She quit ___ there.", "working", "to work", "quit 뒤에는 동명사가 옵니다!"]
+            ]},
+            11: { t: "Unit 11. 4형식 (IO+DO)", q: [
+                ["책을 나에게 줬다.", "She gave ___ a book.", "me", "to me", "4형식은 전치사 없이 대상(me)이 먼저 옵니다!"],
+                ["영어를 가르친다.", "Harry teaches ___ English.", "me", "to me", "수여동사 바로 뒤에 대상 목적어가 옵니다!"],
+                ["돈을 주셨다.", "Dad gave ___ money.", "me", "to me", "대상 목적어(me)가 전치사 없이 먼저 옵니다!"],
+                ["문자를 보냈다.", "She sent ___ a text.", "him", "to him", "전치사 없이 대상(him)을 먼저 씁니다!"],
+                ["우산을 빌려줬다.", "I lent ___ my umbrella.", "her", "to her", "4형식 어순을 기억하세요!"]
+            ]},
+            17: { t: "Unit 17. 5형식 (to부정사 보어)", q: [
+                ["공부하길 원해.", "Dad wants me ___ hard.", "to study", "study", "want는 목적보어로 to부정사를 취합니다!"],
+                ["전화하라고 말했다.", "He told me ___ him.", "to call", "call", "tell은 목적보어로 to부정사가 필요합니다!"],
+                ["가게 허락했다.", "She allowed me ___.", "to go", "go", "allow는 목적보어로 to부정사와 짝꿍입니다!"],
+                ["이기길 기대해.", "I expect you ___.", "to win", "win", "expect는 목적보어로 to부정사를 취합니다!"],
+                ["쉬라고 조언했다.", "Doctor advised me ___.", "to rest", "rest", "advise는 목적보어 자리에 to부정사가 옵니다!"]
+            ]},
+            18: { t: "Unit 18. 사역동사 (원형 보어)", q: [
+                ["나를 웃게 만든다.", "My dog makes me ___.", "smile", "to smile", "사역동사 make는 목적보어로 동사원형을 씁니다!"],
+                ["청소하게 하셨다.", "Mom had me ___ the room.", "clean", "to clean", "사역동사 have는 목적보어로 원형을 씁니다!"],
+                ["놀게 허락했다.", "She let them ___.", "play", "to play", "사역동사 let은 목적보어로 원형이 옵니다!"],
+                ["나를 울게 만들었다.", "The movie made me ___.", "cry", "to cry", "make 목적어 뒤에는 원형 보어가 옵니다!"],
+                ["기다리게 했다.", "He had me ___.", "wait", "to wait", "have 사역 의미일 때 원형 보어를 씁니다!"]
+            ]},
+            19: { t: "Unit 19. 지각동사 (원형/-ing)", q: [
+                ["달리는 걸 봤다.", "I saw him ___.", "run", "to run", "지각동사 see는 목적보어로 원형이나 -ing를 씁니다!"],
+                ["노래하는 걸 들었다.", "I heard her ___.", "sing", "to sing", "지각동사 hear는 원형 보어를 취합니다!"],
+                ["타는 냄새 맡았다.", "I smelled food ___.", "burning", "to burn", "지각동사 smell 뒤에는 -ing 보어가 어울립니다!"],
+                ["오는 걸 느꼈다.", "I felt someone ___.", "come", "to come", "지각동사 feel은 원형 보어를 취할 수 있습니다!"],
+                ["짖는 걸 들었다.", "I heard the dog ___.", "barking", "to bark", "짖고 있는 상태를 강조할 땐 -ing입니다!"]
+            ]},
+            21: { t: "Unit 21. Grow의 성질", q: [
+                ["꽃이 정원에서 잘 자란다.", "Flowers ___ well in the garden.", "grow", "grows", "1형식(자라다): 복수 주어 원형 grow!"],
+                ["그는 작년에 키가 커졌다.", "He ___ tall last year.", "grew", "grow", "2형식(해지다): 과거 변화 시제 grew!"],
+                ["그는 일에 싫증이 났다.", "He grew ___ with his job.", "bored", "boring", "수동적으로 느끼는 감정은 bored!"],
+                ["농부들은 쌀을 재배한다.", "Farmers ___ rice.", "grow", "grows", "3형식(재배하다): 복수 주어 원형 grow!"],
+                ["날씨가 어두워졌다.", "It ___ dark.", "grew", "grown", "상태 변화 grow의 과거형 grew!"]
+            ]},
+            26: { t: "Unit 26. Find의 성질", q: [
+                ["내 열쇠를 찾았다.", "I ___ my keys.", "found", "find", "3형식: ~를 찾다(과거)"],
+                ["직장 찾아주었다.", "He found her ___ job.", "a", "to", "4형식: ~에게 ~을 찾아주다!"],
+                ["책이 쉽다는 걸 알았다.", "I found the book ___.", "easy", "easily", "5형식 보어: 형용사!"],
+                ["그가 정직하다 생각한다.", "We find him ___.", "honest", "honestly", "5형식 보어: 형용사!"],
+                ["창문 깨진 걸 발견했다.", "I found the window ___.", "broken", "broke", "5형식 보어: 수동 p.p!"]
+            ]},
+            27: { t: "Unit 27. Ask의 성질", q: [
+                ["질문을 했다.", "I ___ a question.", "asked", "ask", "3형식: 묻다(과거)"],
+                ["부탁을 했다.", "He asked me ___ favor.", "a", "to", "4형식: ask + 사람 + 물건!"],
+                ["공부하길 요청했다.", "Mom asked me ___.", "to study", "study", "5형식 보어: to부정사!"],
+                ["오라고 요청했다.", "I asked him ___.", "to come", "come", "5형식 보어: to부정사!"],
+                ["도움을 요청했다.", "I asked ___ help.", "for", "to", "ask for 숙어!"]
+            ]},
+            28: { t: "Unit 28. Tell의 성질", q: [
+                ["이야기를 했다.", "He ___ a story.", "told", "tell", "3형식: 말하다(과거)"],
+                ["비밀을 말했다.", "She told me ___ secret.", "a", "to", "4형식 어순!"],
+                ["공부하라고 했다.", "Dad told me ___.", "to study", "study", "5형식 보어: to부정사!"],
+                ["조용히 하라고 했다.", "He told us ___ quiet.", "to be", "be", "5형식 보어: to부정사!"],
+                ["늦지 말라고 말했다.", "He told me ___ late.", "not to", "to not", "not to 위치!"]
+            ]},
+            29: { t: "Unit 29. Make의 성질", q: [
+                ["케이크를 만들었다.", "She ___ a cake.", "made", "make", "3형식: 만들다"],
+                ["인형을 만들어줬다.", "Mom made me ___ doll.", "a", "to", "4형식 어순!"],
+                ["행복하게 한다.", "It makes me ___.", "happy", "happily", "5형식 형용사!"],
+                ["천재라고 불렀다.", "He made me ___ genius.", "a", "to", "5형식 명사!"],
+                ["나를 웃게 했다.", "She made me ___.", "smile", "to smile", "사역 원형!"]
+            ]},
+            30: { t: "Unit 30. Keep의 성질", q: [
+                ["일기를 쓴다.", "I ___ a diary.", "keep", "keeps", "3형식 원형!"],
+                ["깨끗이 유지해라.", "Keep your room ___.", "clean", "cleanly", "5형식 형용사!"],
+                ["기다리게 했다.", "He kept me ___.", "waiting", "wait", "5형식 -ing!"],
+                ["대문을 닫아둬라.", "Keep the gate ___.", "closed", "close", "5형식 p.p!"],
+                ["약속을 지켜라.", "___ your promise.", "Keep", "Kept", "명령문 원형!"]
+            ]},
+            31: { t: "Unit 31. Leave의 성질", q: [
+                ["방을 떠났다.", "He ___ the room.", "left", "leave", "3형식 과거!"],
+                ["우산을 두고 왔다.", "I ___ my umbrella.", "left", "leave", "3형식 과거!"],
+                ["열어두었다.", "He left the door ___.", "open", "opening", "5형식 형용사!"],
+                ["혼자 두지 마.", "Don't leave me ___.", "alone", "alonely", "5형식 형용사!"],
+                ["울게 내버려뒀다.", "He left me ___.", "crying", "cry", "5형식 -ing!"]
+            ]},
+            32: { t: "Unit 32. Get의 성질", q: [
+                ["집에 도착했다.", "I ___ home.", "got", "get", "1형식 과거!"],
+                ["날씨가 추워진다.", "It is ___ cold.", "getting", "got", "2형식 진행!"],
+                ["나는 새 차를 샀다.", "I ___ a new car.", "got", "get", "3형식 과거!"],
+                ["티켓 가져다줬다.", "He got me ___ ticket.", "a", "to", "4형식 어순!"],
+                ["일하게 시켰다.", "I got him ___.", "to work", "work", "준사역 to!"]
+            ]}
+        };
+
+        function buildFullDatabase() {
+            for (let i = 1; i <= 32; i++) {
+                const source = DATA_SET[i] || { t: `Unit ${i}. 준비 중`, q: [["공부한다.", "I ___ hard.", "study", "studies", "문장 형식과 동사의 성질을 확인하세요."]] };
+                QUIZ_DATABASE[i] = { title: source.t, questions: [] };
+
+                source.q.forEach(item => {
+                    QUIZ_DATABASE[i].questions.push({ k: item[0], s: item[1], o: [item[2], item[3]], a: item[2], r: item[4] });
+                });
+
+                const originalLen = source.q.length;
+                for (let j = 0; j < 20 - originalLen; j++) {
+                    const base = source.q[j % originalLen];
+                    let k = "[복습] " + base[0], s = base[1], o = [base[3], base[2]], a = base[2], r = base[4];
+                    
+                    if (i >= 17) {
+                        const isTo = base[2].includes("to");
+                        const isIng = base[2].endsWith("ing");
+                        let alt = base[2];
+                        if (isTo) alt = base[2].replace("to ", "");
+                        else if (isIng) alt = base[2].replace("ing", "");
+                        else alt = "to " + base[2];
+                        o = [base[2], alt];
+                        r = "동사의 고유한 성질(Property)에 따라 목적격 보어의 형태가 결정됩니다. 해설을 꼭 읽어보세요!";
+                    }
+                    QUIZ_DATABASE[i].questions.push({ k, s, o, a, r });
+                }
+                QUIZ_DATABASE[i].questions = QUIZ_DATABASE[i].questions.slice(0, 20);
+            }
+        }
+
+        function renderUnitGrid() {
+            const grid = document.getElementById('unit-grid'); grid.innerHTML = '';
+            for (let i = 1; i <= 32; i++) {
+                const btn = document.createElement('button');
+                const source = DATA_SET[i] || { t: `Unit ${i}. 준비 중` };
+                let unitNum = i < 10 ? '0' + i : i;
+                let goalText = source.t.includes('. ') ? source.t.split('. ')[1] : source.t;
+                
+                btn.className = `unit-card p-6 rounded-[2.5rem] border-4 border-slate-200 bg-white flex flex-col items-center justify-center transition-all hover:shadow-xl active:scale-95 text-center`;
+                btn.innerHTML = `
+                    <span class="text-xs font-bold text-indigo-400 mb-1">UNIT ${unitNum}</span>
+                    <span class="text-lg font-black text-slate-700 leading-tight">${goalText}</span>
+                `;
+                btn.onclick = () => startQuiz(i); grid.appendChild(btn);
+            }
+        }
+
+        function showView(v) {
+            ['dashboard', 'quiz', 'result'].forEach(x => document.getElementById(`view-${x}`).classList.add('hidden'));
+            document.getElementById(`view-${v}`).classList.remove('hidden'); window.scrollTo(0,0);
+        }
+
+        function goHome() { showView('dashboard'); }
+
+        function startQuiz(id) {
+            currentUnit = id; currentIdx = 0; score = 0;
+            document.getElementById('quiz-title').textContent = QUIZ_DATABASE[id].title;
+            showView('quiz'); loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = QUIZ_DATABASE[currentUnit].questions[currentIdx];
+            document.getElementById('quiz-progress').textContent = `${currentIdx + 1} / 20`;
+            document.getElementById('q-korean').textContent = q.k;
+            document.getElementById('q-korean').classList.remove('korean-highlight', 'animate-shake');
+            document.getElementById('q-feedback').classList.add('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+            
+            const sEl = document.getElementById('q-sentence'); sEl.innerHTML = '';
+            q.s.split(' ').forEach(w => {
+                const span = document.createElement('span');
+                if (w.includes('___')) {
+                    span.textContent = '_______'; span.id = 'blank-space';
+                    span.className = 'text-indigo-400 border-b-8 border-indigo-200 px-4 min-w-[140px] text-center';
+                } else { span.textContent = w; }
+                sEl.appendChild(span);
+            });
+
+            const oEl = document.getElementById('q-options'); oEl.innerHTML = '';
+            [...q.o].sort(() => Math.random() - 0.5).forEach(opt => {
+                const b = document.createElement('button');
+                b.className = "w-full text-left p-6 border-4 border-slate-200 rounded-[2rem] text-2xl font-bold hover:bg-indigo-50 transition-all active:scale-95 shadow-sm";
+                b.textContent = opt; b.onclick = () => checkAnswer(opt, b); oEl.appendChild(b);
+            });
+        }
+
+        function checkAnswer(sel, b) {
+            const q = QUIZ_DATABASE[currentUnit].questions[currentIdx];
+            const blank = document.getElementById('blank-space');
+            const feedback = document.getElementById('q-feedback');
+            const kBox = document.getElementById('q-korean');
+            feedback.classList.remove('hidden');
+            document.getElementById('feedback-rationale').textContent = q.r;
+
+            if (sel.toString() === q.a.toString()) {
+                score += 5; blank.textContent = sel;
+                blank.className = 'text-indigo-600 font-black border-b-8 border-indigo-500 transition-all scale-110';
+                b.classList.add('correct-bg');
+                document.getElementById('feedback-result').textContent = "정답입니다! ✨";
+                feedback.className = "mt-8 p-8 rounded-[2rem] border-4 correct-bg";
+                kBox.classList.remove('korean-highlight', 'animate-shake');
+                document.querySelectorAll('#q-options button').forEach(x => x.disabled = true);
+                document.getElementById('btn-next').classList.remove('hidden');
+            } else {
+                b.classList.add('animate-shake', 'wrong-bg');
+                kBox.classList.add('korean-highlight', 'animate-shake');
+                document.getElementById('feedback-result').textContent = "앗! 해석을 다시 읽어보세요!";
+                feedback.className = "mt-8 p-8 rounded-[2rem] border-4 wrong-bg";
+                setTimeout(() => { kBox.classList.remove('animate-shake'); b.classList.remove('animate-shake'); }, 400);
+            }
+        }
+
+        document.getElementById('btn-next').onclick = () => {
+            currentIdx++;
+            if (currentIdx < 20) loadQuestion();
+            else { document.getElementById('final-score').textContent = `${score} / 100`; showView('result'); }
+        };
+
+        window.onload = () => { 
+            buildFullDatabase(); 
+            renderUnitGrid(); 
+        };
+    </script>
+</body>
+</html>
